@@ -177,7 +177,7 @@ void SkywalkerEditor::drawTube(juce::Graphics& g, juce::Rectangle<float> r, floa
   g.setColour(Colours::white.withAlpha(0.14f));
   g.fillRoundedRectangle(r.getX() + 3.f, r.getY() + 5.f, 3.f, r.getHeight() * 0.45f, 1.5f);   // glass sheen
   g.setColour(Colours::black.withAlpha(0.9f));
-  g.drawPath(glass, 1.4f);
+  g.strokePath(glass, juce::PathStrokeType(1.4f));
   g.setGradientFill(ColourGradient(Colour(0xff4a4036), r.getX(), 0.f, Colour(0xff17120e), r.getRight(), 0.f, false));
   g.fillRoundedRectangle(r.getX() + 1.f, r.getY() + r.getHeight() * 0.82f, r.getWidth() - 2.f, r.getHeight() * 0.18f, 2.f);
 }
