@@ -1,0 +1,55 @@
+name: Build Skywalker (macOS Apple Silicon)
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: DSP smoke test
+        run: |
+          clang++ -std=c++17 -O2 -ISource tests/dsp_smoketest.cpp Source/Presets.cpp -o smoke
+          ./smoke
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build (VST3 + AU + Standalone)
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Package
+        run: |
+          set -e
+          mkdir -p dist
+          for ext in vst3 component app; do
+            B=$(find build -type d -name "Skywalker.$ext" | head -n 1)
+            if [ -z "$B" ]; then echo "::error::Skywalker.$ext not found"; exit 1; fi
+            cp -R "$B" dist/
+            codesign --force --deep --sign - "dist/Skywalker.$ext"
+          done
+          cp scripts/install.command dist/
+          chmod +x dist/install.command
+          cp README.md dist/README.md
+          cd dist && ditto -c -k --keepParent . ../Skywalker-macOS-arm64.zip
+          cd .. && ls -la Skywalker-macOS-arm64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Skywalker-macOS-arm64
+          path: Skywalker-macOS-arm64.zip
+
+      - name: Publish release (on tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Skywalker-macOS-arm64.zip
